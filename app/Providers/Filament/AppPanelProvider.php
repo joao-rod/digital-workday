@@ -7,9 +7,6 @@ use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
 
-/**
- * Painel das organizações. A tenancy é configurada na tarefa 04.
- */
 class AppPanelProvider extends PanelProvider
 {
     use ConfiguresPanelDefaults;

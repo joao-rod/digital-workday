@@ -3,15 +3,7 @@
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/*
-|--------------------------------------------------------------------------
-| Configuração do Pest
-|--------------------------------------------------------------------------
-|
-| Testes de Feature sobem a aplicação e recriam o banco (SQLite em memória,
-| ver phpunit.xml) a cada teste. Testes de Unit e Arch não usam a aplicação.
-|
-*/
+// Feature tests boot the app on a fresh in-memory SQLite database (phpunit.xml).
 
 pest()->extend(TestCase::class)
     ->use(RefreshDatabase::class)

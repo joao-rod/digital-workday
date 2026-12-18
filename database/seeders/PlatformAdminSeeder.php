@@ -7,10 +7,8 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
 
 /**
- * Garante um super administrador da plataforma (config/platform.php → admin).
- *
- * Idempotente: se o e-mail já existir, o usuário é promovido e a senha não é
- * tocada. Não usa factories, porque o Faker não é instalado em produção.
+ * Idempotent: an existing email is promoted and its password left untouched.
+ * No factories here, because Faker is a dev dependency.
  */
 class PlatformAdminSeeder extends Seeder
 {

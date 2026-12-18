@@ -7,9 +7,6 @@ use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
 
-/**
- * Painel da plataforma: administração global, só para super administradores.
- */
 class AdminPanelProvider extends PanelProvider
 {
     use ConfiguresPanelDefaults;

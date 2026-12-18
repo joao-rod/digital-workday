@@ -4,12 +4,12 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Identidade padrão da plataforma
+    | Default branding
     |--------------------------------------------------------------------------
     |
-    | Usada no painel admin e no painel app enquanto a organização não tiver
-    | identidade visual própria (tarefa 17). Caminhos de imagem são relativos
-    | a public/. Defina a variável vazia para exibir só o nome em texto.
+    | Used by both panels until organizations get their own branding (task 17).
+    | Image paths are relative to public/. Set a logo variable to an empty
+    | value to show the name as text.
     |
     */
 
@@ -23,13 +23,12 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Super administrador padrão
+    | Default super admin
     |--------------------------------------------------------------------------
     |
-    | Criado pelo PlatformAdminSeeder (php artisan migrate --seed). Se o e-mail
-    | já existir, o usuário só é promovido e a senha não é alterada. Sem senha
-    | definida, usa "password" fora de produção; em produção gera uma senha
-    | aleatória e a exibe uma única vez no console.
+    | Created by PlatformAdminSeeder (php artisan migrate --seed). Without a
+    | password, "password" is used outside production; in production a random
+    | one is generated and printed once.
     |
     */
 

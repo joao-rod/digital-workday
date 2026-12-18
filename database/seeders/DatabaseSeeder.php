@@ -10,7 +10,7 @@ class DatabaseSeeder extends Seeder
     use WithoutModelEvents;
 
     /**
-     * Seeders seguros para produção (sem factories/Faker).
+     * Production-safe seeders only (no factories/Faker).
      */
     public function run(): void
     {

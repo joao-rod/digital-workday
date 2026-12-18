@@ -34,9 +34,6 @@ class UserFactory extends Factory
         ];
     }
 
-    /**
-     * Super administrador da plataforma (acessa o painel admin).
-     */
     public function platformAdmin(): static
     {
         return $this->state(fn (array $attributes) => [

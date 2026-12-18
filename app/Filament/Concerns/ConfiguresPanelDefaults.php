@@ -16,9 +16,6 @@ use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 
-/**
- * Configuração comum aos painéis: autenticação, identidade padrão e middleware.
- */
 trait ConfiguresPanelDefaults
 {
     protected function configureDefaults(Panel $panel): Panel

@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
@@ -13,8 +12,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
 /**
- * `is_platform_admin` fica fora do fillable de propósito: só é alterado com
- * forceFill (ex.: comando platform:create-admin), nunca por formulário.
+ * `is_platform_admin` is deliberately not fillable: set it only with forceFill.
  */
 #[Fillable(['name', 'email', 'password'])]
 #[Hidden(['password', 'remember_token'])]
@@ -24,8 +22,6 @@ class User extends Authenticatable implements FilamentUser
     use HasFactory, Notifiable;
 
     /**
-     * Get the attributes that should be cast.
-     *
      * @return array<string, string>
      */
     protected function casts(): array
@@ -41,7 +37,7 @@ class User extends Authenticatable implements FilamentUser
     {
         return match ($panel->getId()) {
             'admin' => $this->is_platform_admin,
-            // Provisório: a tarefa 05 passa a exigir vínculo ativo com uma organização ativa.
+            // Temporary: task 05 requires an active membership.
             'app' => true,
             default => false,
         };
