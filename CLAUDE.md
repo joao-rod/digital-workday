@@ -2,13 +2,25 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-## Plano de execução
+## Execution plan
 
-O plano do projeto fica em `.claude/tasks/`. Comece pelo `00-plano-geral.md` (decisões de base, decisões pendentes e a sequência). Cada tarefa é um arquivo `NN-feature.md`, executado em ordem numérica e respeitando o campo **Depende de**. Ao trabalhar numa tarefa, atualize o **Status** (pendente → em andamento → concluída), marque os checkboxes e registre na seção "Decisões" o que for decidido. Tarefas das fases 3 e 4 são esboços: detalhe-as antes de começar.
+The project plan lives in `.claude/tasks/`. Start with `00-plano-geral.md`: it holds the base decisions, the pending decisions and the sequence. Each task is an `NN-feature.md` file, executed in numeric order while respecting its **Depende de** field. Task files are written in pt_BR.
+
+While working on a task:
+- update its **Status** (pendente → em andamento → concluída);
+- tick its checkboxes;
+- record anything decided in its "Decisões" section.
+
+Tasks in phases 3 and 4 are drafts: detail them before starting.
+
+**When finishing a task** (before marking it as concluded or proposing a commit), always run, in this order:
+
+1. `docker compose exec php composer format`: Pint fixes the formatting of all PHP code.
+2. `docker compose exec php composer check`: lint, Larastan and the tests. It must pass with no errors.
 
 ## Project status
 
-Laravel 13 application (PHP 8.4, Vite 8, Tailwind CSS 4) scaffolded on top of the Docker environment. No domain code yet: follow the plan in `.claude/tasks/` (task 01 done; next is 02).
+Laravel 13 application (PHP 8.4, Vite 8, Tailwind CSS 4) scaffolded on top of the Docker environment. No domain code yet: follow the plan in `.claude/tasks/` (tasks 01–03 done; task 04 in progress).
 
 The skeleton's own `CLAUDE.md`/`AGENTS.md` (Laravel Boost bootstrap instructions) were intentionally not kept. Laravel Boost is not installed.
 
@@ -49,13 +61,19 @@ All commands run inside the `php` container:
 ```bash
 docker compose up -d --build                       # start the stack
 docker compose exec php bash                       # shell in the app container
-docker compose exec php composer test              # run the test suite (PHPUnit for now, Pest in task 02)
-docker compose exec php php artisan test --filter=NomeDoTeste       # single test by name
-docker compose exec php php artisan test tests/Feature/ExampleTest.php   # single file
-docker compose exec php vendor/bin/pint            # format code (Pint)
+docker compose exec php composer check             # lint + analyse + test (run before finishing a task)
+docker compose exec php composer test              # Pest test suite
+docker compose exec php php artisan test --filter="responde na página"    # single test by description
+docker compose exec php php artisan test tests/Feature/ExampleTest.php    # single file
+docker compose exec php php artisan test --testsuite=Arch                 # one suite (Unit, Feature, Arch)
+docker compose exec php composer lint              # Pint in check mode
+docker compose exec php composer format            # Pint, fixing files
+docker compose exec php composer analyse           # Larastan (level 5, phpstan.neon)
 docker compose exec php npm run dev                # Vite dev server with HMR (http://localhost:5173)
 docker compose exec php npm run build              # production assets
 docker compose restart queue                       # reload the worker after code changes
+docker compose exec php php artisan platform:create-admin   # create/promote a platform super admin
+docker compose exec php php artisan migrate --seed            # migrations + default super admin (PlatformAdminSeeder)
 ```
 
 Do not use `composer dev` / `php artisan dev` / `composer setup`: they assume a local PHP server and `setup` runs `migrate --force` (see "Comandos restritos").
@@ -64,9 +82,42 @@ Notes:
 - The repo is bind-mounted at `/var/www/html`. The containers run as `${WWWUSER:-1000}:${WWWGROUP:-1000}` with `HOME=/tmp`, so Composer and npm caches go to `/tmp`.
 - `vite.config.js` makes Vite listen on `0.0.0.0:5173` with `hmr.host: 'localhost'`, because it runs inside the container.
 - `.env` uses Docker service names as hosts (`DB_HOST=mysql`, `MAIL_HOST=mailpit`). Sessions, cache and queue use the `database` driver, so the app returns HTTP 500 until the migrations have been run.
-- Tests use SQLite in memory (`phpunit.xml`) and never touch the development MySQL.
 - App timezone stays `UTC`. Display timezone comes from the organization (task 04). Locale is `pt_BR`, with translations from `laravel-lang/common` (dev dependency; it pulls in `laravel/ai` through `laravel-lang/translator`). Add or refresh them with `php artisan lang:update`.
 - nginx only routes `/index.php` to PHP-FPM, and dotfiles are denied.
+
+## Code conventions
+
+- **Layout** (create folders as needed):
+  - `app/Models`: Eloquent models (Filament convention)
+  - `app/Enums`: backed enums with pt_BR labels (Filament `HasLabel`/`HasColor`)
+  - `app/Actions`: use cases, one class per operation (`RecordTimeEntry`, `ApplyAdjustment`…)
+  - `app/Domain/Calculation`: pure-PHP calculation engine, with no Eloquent and no facades (enforced by an arch test)
+  - `app/Support/Tenancy`: current-organization context (task 04)
+  - `app/Filament/{Admin,App}`: resources, pages and widgets of each panel (auto-discovered)
+  - `app/Filament/Concerns/ConfiguresPanelDefaults.php`: settings shared by both panels (auth pages, platform branding from `config/platform.php`, middleware). Default brand assets: `public/images/logo{,-dark}.svg`, `logomark.svg`, `public/favicon.{ico,svg}`
+- **Language**: code, identifiers, comments and exception messages are in English. UI text (labels, notifications, console prompts) and test descriptions are in pt_BR. Comment only what is not obvious from the code (the why, a constraint, a gotcha); never restate what the code says.
+- **Tenancy** (`app/Support/Tenancy`):
+  - Operational models use the `BelongsToOrganization` trait. Its `OrganizationScope` fails closed: querying without a current organization throws `App\Exceptions\OrganizationContextException`.
+  - `organization_id` is filled from `CurrentOrganization` on create. Jobs and commands wrap their work in `app(CurrentOrganization::class)->run($organization, fn () => ...)`.
+  - Platform-level code bypasses the scope explicitly with `Model::withoutOrganizationScope()`.
+  - In the `app` panel, Filament's tenant (`/app/{slug}`) is copied into `CurrentOrganization` by persistent tenant middleware. `EnsureOrganizationIsActive` blocks suspended and inactive organizations.
+  - Display dates through `OrganizationDateTime`, or through Filament's defaults, which already use the organization's timezone and formats.
+  - Every resource scoped to the organization needs a test showing that another organization's record ID in the URL returns 404.
+- **Branding**: the default palette lives in `App\Support\Branding\Palette` and is applied to both panels by `ConfiguresPanelDefaults`: brand blue (the logo shades), slate gray and semantic colors. Use Filament's responsive APIs (responsive `columns()`/`columnSpan()` arrays, table `Split`/`Stack`) rather than custom CSS.
+- **Global behavior** (`AppServiceProvider`): `Model::shouldBeStrict()` outside production (lazy loading, missing attributes and silently discarded mass assignment throw), `Date::use(CarbonImmutable::class)` so `now()`/`Date` return immutable dates, and destructive DB commands are prohibited in production.
+- **Tests** (Pest 4, `tests/Pest.php`):
+  - `tests/Feature`: boots the app with `RefreshDatabase` on in-memory SQLite (`phpunit.xml`). It never touches the development MySQL.
+  - `tests/Unit`: plain tests without the app.
+  - `tests/Arch`: architecture rules (Pest presets `php`, `security`, `laravel` plus project rules). Add a rule here when introducing a boundary.
+  
+  Test descriptions are written in pt_BR.
+- **Filament 5** (Livewire 4), two panels registered in `bootstrap/providers.php`:
+  - `admin` (`/admin`, `AdminPanelProvider`): only users with `is_platform_admin`
+  - `app` (`/app`, `AppPanelProvider`, default panel): organizations, tenant by slug (`/app/{slug}`)
+
+  Access is decided in `User::canAccessPanel()`. Each panel has its own Tailwind theme (`resources/css/filament/{admin,app}/theme.css`, listed in the Vite `input`): run `npm run build` after changing Filament classes or views. `is_platform_admin` is intentionally not fillable; set it only with `forceFill`.
+- **Seeders**: `DatabaseSeeder` runs only production-safe seeders. Faker is a dev dependency, so seeders must not use factories. `PlatformAdminSeeder` creates the default super admin from `config/platform.php` (`PLATFORM_ADMIN_*` in `.env`). It is idempotent: an existing email is promoted and its password is left untouched. Without `PLATFORM_ADMIN_PASSWORD` it uses `password` outside production, and in production it generates a random one, printed once. Demo data, when it exists, goes in separate seeders.
+- **CI**: `.github/workflows/ci.yml` runs Pint, Larastan and Pest on pushes to `main` and on pull requests.
 
 **Database:** MySQL 8.4 was chosen, even though `.claude/START.md` suggests PostgreSQL. The PHP image installs only `pdo_mysql` and `pdo_sqlite`. Keep business logic free of engine-specific features where practical (`.claude/START.md` §6.5).
 
