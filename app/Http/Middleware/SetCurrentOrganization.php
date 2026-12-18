@@ -11,7 +11,8 @@ use Illuminate\Support\Facades\App;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Bridges Filament's tenant into CurrentOrganization, which OrganizationScope reads.
+ * Bridges Filament's tenant into CurrentOrganization, which feeds OrganizationScope
+ * and the spatie permission team.
  */
 class SetCurrentOrganization
 {
@@ -24,6 +25,9 @@ class SetCurrentOrganization
         if ($organization instanceof Organization) {
             $this->current->set($organization);
             App::setLocale($organization->locale);
+
+            // Roles and permissions loaded earlier belong to another team (or none).
+            $request->user()?->unsetRelation('roles')->unsetRelation('permissions');
         }
 
         return $next($request);

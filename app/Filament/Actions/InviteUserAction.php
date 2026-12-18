@@ -3,12 +3,14 @@
 namespace App\Filament\Actions;
 
 use App\Actions\Users\AddMemberToOrganization;
+use App\Enums\Permission;
 use App\Models\Organization;
 use Closure;
 use Filament\Actions\Action;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 
 /**
@@ -29,7 +31,8 @@ class InviteUserAction
             ->modalDescription('Se o e-mail já tiver conta, o usuário é vinculado à organização. Se não, recebe por e-mail um convite para definir a senha.')
             ->modalSubmitActionLabel('Convidar')
             ->modalWidth('lg')
-            ->schema([
+            ->authorize(fn (): bool => Auth::user()?->can(Permission::UsersInvite->value) ?? false)
+            ->schema(fn (): array => [
                 TextInput::make('name')
                     ->label('Nome')
                     ->required()
@@ -44,10 +47,15 @@ class InviteUserAction
                             $fail('Este usuário já está vinculado à organização.');
                         }
                     }),
+                RoleFields::roles($organization())
+                    ->helperText('Sem papel marcado, entra como Colaborador; ou como Administrador, se a organização ainda não tiver um.')
+                    ->visible(fn (): bool => Auth::user()?->can(Permission::UsersAssignRoles->value) ?? false),
             ])
             ->action(function (array $data) use ($organization): void {
+                $roleIds = array_map('intval', $data['roles'] ?? []);
+
                 ['user' => $user, 'created' => $created] = app(AddMemberToOrganization::class)
-                    ->handle($organization(), $data['name'], $data['email']);
+                    ->handle($organization(), $data['name'], $data['email'], $roleIds ?: null);
 
                 Notification::make()
                     ->title($created ? "Convite enviado para {$user->email}" : "{$user->name} já tinha conta e foi vinculado")

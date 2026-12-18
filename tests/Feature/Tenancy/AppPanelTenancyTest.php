@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\DefaultRole;
 use App\Filament\App\Pages\Tenancy\EditOrganizationSettings;
 use App\Models\Organization;
 use App\Models\User;
@@ -73,10 +74,8 @@ it('define a organização atual durante a requisição', function () {
 });
 
 it('salva as configurações gerais da organização', function () {
-    $org = Organization::factory()->withMembers($this->user)->create();
-    $this->actingAs($this->user);
-    Filament::setCurrentPanel(Filament::getPanel('app'));
-    Filament::setTenant($org);
+    $org = Organization::factory()->withMembers($this->user, role: DefaultRole::Admin)->create();
+    actingInOrganization($this->user, $org);
 
     Livewire::test(EditOrganizationSettings::class)
         ->fillForm([
@@ -94,10 +93,8 @@ it('salva as configurações gerais da organização', function () {
 });
 
 it('rejeita fuso horário inválido', function () {
-    $org = Organization::factory()->withMembers($this->user)->create();
-    $this->actingAs($this->user);
-    Filament::setCurrentPanel(Filament::getPanel('app'));
-    Filament::setTenant($org);
+    $org = Organization::factory()->withMembers($this->user, role: DefaultRole::Admin)->create();
+    actingInOrganization($this->user, $org);
 
     Livewire::test(EditOrganizationSettings::class)
         ->fillForm(['timezone' => 'Mars/Olympus'])

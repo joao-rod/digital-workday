@@ -2,9 +2,11 @@
 
 namespace Database\Factories;
 
+use App\Enums\DefaultRole;
 use App\Enums\OrganizationStatus;
 use App\Models\Organization;
 use App\Models\User;
+use App\Support\Tenancy\CurrentOrganization;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
 
@@ -42,13 +44,19 @@ class OrganizationFactory extends Factory
     /**
      * @param  iterable<User>|User  $users
      */
-    public function withMembers(iterable|User $users, bool $isActive = true): static
+    public function withMembers(iterable|User $users, bool $isActive = true, ?DefaultRole $role = null): static
     {
         $users = $users instanceof User ? [$users] : $users;
 
-        return $this->afterCreating(function (Organization $organization) use ($users, $isActive): void {
+        return $this->afterCreating(function (Organization $organization) use ($users, $isActive, $role): void {
             foreach ($users as $user) {
                 $organization->users()->attach($user, ['is_active' => $isActive]);
+
+                if ($role !== null) {
+                    app(CurrentOrganization::class)->run($organization, fn () => $user->unsetRelation('roles')->assignRole(
+                        $organization->defaultRole($role),
+                    ));
+                }
             }
         });
     }

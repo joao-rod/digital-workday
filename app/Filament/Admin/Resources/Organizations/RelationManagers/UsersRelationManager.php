@@ -2,8 +2,11 @@
 
 namespace App\Filament\Admin\Resources\Organizations\RelationManagers;
 
+use App\Actions\Users\AssignMemberRoles;
+use App\Filament\Actions\AssignRolesAction;
 use App\Filament\Actions\InviteUserAction;
 use App\Models\Organization;
+use App\Models\Role;
 use App\Models\User;
 use Filament\Actions\Action;
 use Filament\Actions\AttachAction;
@@ -51,6 +54,17 @@ class UsersRelationManager extends RelationManager
                             ->size(TextSize::Small)
                             ->searchable(),
                     ])->space(1),
+                    TextColumn::make('organization_roles')
+                        ->label('Papéis')
+                        ->badge()
+                        ->color('primary')
+                        ->state(fn (User $record): array => Role::query()
+                            ->where('organization_id', $this->getOwnerRecord()->getKey())
+                            ->whereHas('users', fn ($query) => $query->whereKey($record->getKey()))
+                            ->pluck('name')
+                            ->all())
+                        ->placeholder('Sem papel')
+                        ->visibleFrom('md'),
                     IconColumn::make('is_active')
                         ->label('Vínculo ativo')
                         ->boolean()
@@ -65,6 +79,12 @@ class UsersRelationManager extends RelationManager
                 }),
                 AttachAction::make()
                     ->label('Vincular usuário')
+                    ->after(function (array $data): void {
+                        /** @var Organization $organization */
+                        $organization = $this->getOwnerRecord();
+
+                        app(AssignMemberRoles::class)->handle($organization, User::query()->findOrFail($data['recordId']));
+                    })
                     ->recordSelectSearchColumns(['name', 'email'])
                     ->schema(fn (AttachAction $action): array => [
                         $action->getRecordSelect(),
@@ -74,6 +94,10 @@ class UsersRelationManager extends RelationManager
                     ]),
             ])
             ->recordActions([
+                AssignRolesAction::make(function (): Organization {
+                    /** @var Organization */
+                    return $this->getOwnerRecord();
+                }),
                 Action::make('toggleMembership')
                     ->label(fn (User $record): string => $record->getAttribute('is_active') ? 'Desativar vínculo' : 'Ativar vínculo')
                     ->icon(fn (User $record): Heroicon => $record->getAttribute('is_active') ? Heroicon::OutlinedNoSymbol : Heroicon::OutlinedCheckCircle)

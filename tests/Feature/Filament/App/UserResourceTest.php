@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\DefaultRole;
 use App\Filament\App\Resources\Users\Pages\ListUsers;
 use App\Models\Organization;
 use App\Models\User;
@@ -11,11 +12,8 @@ use Livewire\Livewire;
 
 beforeEach(function () {
     $this->admin = User::factory()->create();
-    $this->organization = Organization::factory()->withMembers($this->admin)->create();
-    $this->actingAs($this->admin);
-    Filament::setCurrentPanel(Filament::getPanel('app'));
-    Filament::setTenant($this->organization);
-    Filament::bootCurrentPanel();
+    $this->organization = Organization::factory()->withMembers($this->admin, role: DefaultRole::Admin)->create();
+    actingInOrganization($this->admin, $this->organization);
 });
 
 it('lista só os membros da organização atual', function () {

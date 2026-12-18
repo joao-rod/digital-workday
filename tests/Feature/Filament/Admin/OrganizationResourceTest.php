@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\DefaultRole;
 use App\Enums\OrganizationStatus;
 use App\Filament\Admin\Resources\Organizations\Pages\CreateOrganization;
 use App\Filament\Admin\Resources\Organizations\Pages\EditOrganization;
@@ -8,6 +9,7 @@ use App\Filament\Admin\Resources\Organizations\RelationManagers\UsersRelationMan
 use App\Models\Organization;
 use App\Models\User;
 use App\Notifications\UserInvitation;
+use App\Support\Tenancy\CurrentOrganization;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
@@ -99,6 +101,18 @@ it('convida um usuário novo pela organização no admin', function () {
     $carlos = User::query()->where('email', 'carlos@exemplo.com')->sole();
     expect($org->activeUsers()->whereKey($carlos->id)->exists())->toBeTrue();
     Notification::assertSentTo($carlos, UserInvitation::class);
+});
+
+it('atribui papéis a um membro pela organização no admin', function () {
+    $org = Organization::factory()->create();
+    $member = User::factory()->create();
+    $org->users()->attach($member);
+
+    Livewire::test(UsersRelationManager::class, ['ownerRecord' => $org, 'pageClass' => EditOrganization::class])
+        ->callAction(TestAction::make('assignRoles')->table($member), ['roles' => [$org->defaultRole(DefaultRole::Admin)->id]])
+        ->assertHasNoFormErrors();
+
+    app(CurrentOrganization::class)->run($org, fn () => expect($member->unsetRelation('roles')->hasRole('Administrador'))->toBeTrue());
 });
 
 it('bloqueia o recurso para quem não é super administrador', function () {

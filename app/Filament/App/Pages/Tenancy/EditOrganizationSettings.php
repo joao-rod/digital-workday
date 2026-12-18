@@ -4,18 +4,17 @@ namespace App\Filament\App\Pages\Tenancy;
 
 use App\Enums\DateFormat;
 use App\Enums\TimeFormat;
-use App\Models\Organization;
-use App\Models\User;
 use App\Support\Tenancy\OrganizationDateTime;
 use DateTimeZone;
-use Filament\Facades\Filament;
 use Filament\Forms\Components\Select;
 use Filament\Pages\Tenancy\EditTenantProfile;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
-use Illuminate\Database\Eloquent\Model;
 
+/**
+ * Access comes from OrganizationPolicy::update (EditTenantProfile::canView).
+ */
 class EditOrganizationSettings extends EditTenantProfile
 {
     protected static ?string $slug = 'configuracoes';
@@ -23,18 +22,6 @@ class EditOrganizationSettings extends EditTenantProfile
     public static function getLabel(): string
     {
         return 'Configurações gerais';
-    }
-
-    /**
-     * Temporary: any active member. Task 06 restricts it to local admins.
-     */
-    public static function canView(Model $tenant): bool
-    {
-        $user = Filament::auth()->user();
-
-        return $tenant instanceof Organization
-            && $user instanceof User
-            && $user->canAccessTenant($tenant);
     }
 
     public function form(Schema $schema): Schema
