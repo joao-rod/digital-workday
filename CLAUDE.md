@@ -8,7 +8,7 @@ O plano do projeto fica em `.claude/tasks/`. Comece pelo `00-plano-geral.md` (de
 
 ## Project status
 
-Laravel 13 application (PHP 8.4, Vite 8, Tailwind CSS 4) scaffolded on top of the Docker environment. No domain code yet: follow the plan in `.claude/tasks/` (task 01 done; next is 02).
+Laravel 13 application (PHP 8.4, Vite 8, Tailwind CSS 4) scaffolded on top of the Docker environment. No domain code yet: follow the plan in `.claude/tasks/` (tasks 01–02 done; next is 03).
 
 The skeleton's own `CLAUDE.md`/`AGENTS.md` (Laravel Boost bootstrap instructions) were intentionally not kept. Laravel Boost is not installed.
 
@@ -49,10 +49,14 @@ All commands run inside the `php` container:
 ```bash
 docker compose up -d --build                       # start the stack
 docker compose exec php bash                       # shell in the app container
-docker compose exec php composer test              # run the test suite (PHPUnit for now, Pest in task 02)
-docker compose exec php php artisan test --filter=NomeDoTeste       # single test by name
-docker compose exec php php artisan test tests/Feature/ExampleTest.php   # single file
-docker compose exec php vendor/bin/pint            # format code (Pint)
+docker compose exec php composer check             # lint + analyse + test (run before finishing a task)
+docker compose exec php composer test              # Pest test suite
+docker compose exec php php artisan test --filter="responde na página"    # single test by description
+docker compose exec php php artisan test tests/Feature/ExampleTest.php    # single file
+docker compose exec php php artisan test --testsuite=Arch                 # one suite (Unit, Feature, Arch)
+docker compose exec php composer lint              # Pint in check mode
+docker compose exec php composer format            # Pint, fixing files
+docker compose exec php composer analyse           # Larastan (level 5, phpstan.neon)
 docker compose exec php npm run dev                # Vite dev server with HMR (http://localhost:5173)
 docker compose exec php npm run build              # production assets
 docker compose restart queue                       # reload the worker after code changes
@@ -64,9 +68,26 @@ Notes:
 - The repo is bind-mounted at `/var/www/html`. The containers run as `${WWWUSER:-1000}:${WWWGROUP:-1000}` with `HOME=/tmp`, so Composer and npm caches go to `/tmp`.
 - `vite.config.js` makes Vite listen on `0.0.0.0:5173` with `hmr.host: 'localhost'`, because it runs inside the container.
 - `.env` uses Docker service names as hosts (`DB_HOST=mysql`, `MAIL_HOST=mailpit`). Sessions, cache and queue use the `database` driver, so the app returns HTTP 500 until the migrations have been run.
-- Tests use SQLite in memory (`phpunit.xml`) and never touch the development MySQL.
 - App timezone stays `UTC`. Display timezone comes from the organization (task 04). Locale is `pt_BR`, with translations from `laravel-lang/common` (dev dependency; it pulls in `laravel/ai` through `laravel-lang/translator`). Add or refresh them with `php artisan lang:update`.
 - nginx only routes `/index.php` to PHP-FPM, and dotfiles are denied.
+
+## Code conventions
+
+- **Layout** (create folders as needed):
+  - `app/Models`: Eloquent models (Filament convention)
+  - `app/Enums`: backed enums with pt_BR labels (Filament `HasLabel`/`HasColor`)
+  - `app/Actions`: use cases, one class per operation (`RecordTimeEntry`, `ApplyAdjustment`…)
+  - `app/Domain/Calculation`: pure-PHP calculation engine, with no Eloquent and no facades (enforced by an arch test)
+  - `app/Support/Tenancy`: current-organization context (task 04)
+  - `app/Filament/{Admin,App}`: resources of each panel (task 03)
+- **Global behavior** (`AppServiceProvider`): `Model::shouldBeStrict()` outside production (lazy loading, missing attributes and silently discarded mass assignment throw), `Date::use(CarbonImmutable::class)` so `now()`/`Date` return immutable dates, and destructive DB commands are prohibited in production.
+- **Tests** (Pest 4, `tests/Pest.php`):
+  - `tests/Feature`: boots the app with `RefreshDatabase` on in-memory SQLite (`phpunit.xml`). It never touches the development MySQL.
+  - `tests/Unit`: plain tests without the app.
+  - `tests/Arch`: architecture rules (Pest presets `php`, `security`, `laravel` plus project rules). Add a rule here when introducing a boundary.
+  
+  Test descriptions are written in pt_BR.
+- **CI**: `.github/workflows/ci.yml` runs Pint, Larastan and Pest on pushes to `main` and on pull requests.
 
 **Database:** MySQL 8.4 was chosen, even though `.claude/START.md` suggests PostgreSQL. The PHP image installs only `pdo_mysql` and `pdo_sqlite`. Keep business logic free of engine-specific features where practical (`.claude/START.md` §6.5).
 
