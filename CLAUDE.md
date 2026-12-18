@@ -2,13 +2,25 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-## Plano de execução
+## Execution plan
 
-O plano do projeto fica em `.claude/tasks/`. Comece pelo `00-plano-geral.md` (decisões de base, decisões pendentes e a sequência). Cada tarefa é um arquivo `NN-feature.md`, executado em ordem numérica e respeitando o campo **Depende de**. Ao trabalhar numa tarefa, atualize o **Status** (pendente → em andamento → concluída), marque os checkboxes e registre na seção "Decisões" o que for decidido. Tarefas das fases 3 e 4 são esboços: detalhe-as antes de começar.
+The project plan lives in `.claude/tasks/`. Start with `00-plano-geral.md`: it holds the base decisions, the pending decisions and the sequence. Each task is an `NN-feature.md` file, executed in numeric order while respecting its **Depende de** field. Task files are written in pt_BR.
+
+While working on a task:
+- update its **Status** (pendente → em andamento → concluída);
+- tick its checkboxes;
+- record anything decided in its "Decisões" section.
+
+Tasks in phases 3 and 4 are drafts: detail them before starting.
+
+**When finishing a task** (before marking it as concluded or proposing a commit), always run, in this order:
+
+1. `docker compose exec php composer format`: Pint fixes the formatting of all PHP code.
+2. `docker compose exec php composer check`: lint, Larastan and the tests. It must pass with no errors.
 
 ## Project status
 
-Laravel 13 application (PHP 8.4, Vite 8, Tailwind CSS 4) scaffolded on top of the Docker environment. No domain code yet: follow the plan in `.claude/tasks/` (tasks 01–02 done; task 03 in progress).
+Laravel 13 application (PHP 8.4, Vite 8, Tailwind CSS 4) scaffolded on top of the Docker environment. No domain code yet: follow the plan in `.claude/tasks/` (tasks 01–03 done; task 04 in progress).
 
 The skeleton's own `CLAUDE.md`/`AGENTS.md` (Laravel Boost bootstrap instructions) were intentionally not kept. Laravel Boost is not installed.
 
@@ -83,6 +95,15 @@ Notes:
   - `app/Support/Tenancy`: current-organization context (task 04)
   - `app/Filament/{Admin,App}`: resources, pages and widgets of each panel (auto-discovered)
   - `app/Filament/Concerns/ConfiguresPanelDefaults.php`: settings shared by both panels (auth pages, platform branding from `config/platform.php`, middleware). Default brand assets: `public/images/logo{,-dark}.svg`, `logomark.svg`, `public/favicon.{ico,svg}`
+- **Language**: code, identifiers, comments and exception messages are in English. UI text (labels, notifications, console prompts) and test descriptions are in pt_BR. Comment only what is not obvious from the code (the why, a constraint, a gotcha); never restate what the code says.
+- **Tenancy** (`app/Support/Tenancy`):
+  - Operational models use the `BelongsToOrganization` trait. Its `OrganizationScope` fails closed: querying without a current organization throws `App\Exceptions\OrganizationContextException`.
+  - `organization_id` is filled from `CurrentOrganization` on create. Jobs and commands wrap their work in `app(CurrentOrganization::class)->run($organization, fn () => ...)`.
+  - Platform-level code bypasses the scope explicitly with `Model::withoutOrganizationScope()`.
+  - In the `app` panel, Filament's tenant (`/app/{slug}`) is copied into `CurrentOrganization` by persistent tenant middleware. `EnsureOrganizationIsActive` blocks suspended and inactive organizations.
+  - Display dates through `OrganizationDateTime`, or through Filament's defaults, which already use the organization's timezone and formats.
+  - Every resource scoped to the organization needs a test showing that another organization's record ID in the URL returns 404.
+- **Branding**: the default palette lives in `App\Support\Branding\Palette` and is applied to both panels by `ConfiguresPanelDefaults`: brand blue (the logo shades), slate gray and semantic colors. Use Filament's responsive APIs (responsive `columns()`/`columnSpan()` arrays, table `Split`/`Stack`) rather than custom CSS.
 - **Global behavior** (`AppServiceProvider`): `Model::shouldBeStrict()` outside production (lazy loading, missing attributes and silently discarded mass assignment throw), `Date::use(CarbonImmutable::class)` so `now()`/`Date` return immutable dates, and destructive DB commands are prohibited in production.
 - **Tests** (Pest 4, `tests/Pest.php`):
   - `tests/Feature`: boots the app with `RefreshDatabase` on in-memory SQLite (`phpunit.xml`). It never touches the development MySQL.
@@ -92,7 +113,7 @@ Notes:
   Test descriptions are written in pt_BR.
 - **Filament 5** (Livewire 4), two panels registered in `bootstrap/providers.php`:
   - `admin` (`/admin`, `AdminPanelProvider`): only users with `is_platform_admin`
-  - `app` (`/app`, `AppPanelProvider`, default panel): organizations (tenancy in task 04)
+  - `app` (`/app`, `AppPanelProvider`, default panel): organizations, tenant by slug (`/app/{slug}`)
 
   Access is decided in `User::canAccessPanel()`. Each panel has its own Tailwind theme (`resources/css/filament/{admin,app}/theme.css`, listed in the Vite `input`): run `npm run build` after changing Filament classes or views. `is_platform_admin` is intentionally not fillable; set it only with `forceFill`.
 - **Seeders**: `DatabaseSeeder` runs only production-safe seeders. Faker is a dev dependency, so seeders must not use factories. `PlatformAdminSeeder` creates the default super admin from `config/platform.php` (`PLATFORM_ADMIN_*` in `.env`). It is idempotent: an existing email is promoted and its password is left untouched. Without `PLATFORM_ADMIN_PASSWORD` it uses `password` outside production, and in production it generates a random one, printed once. Demo data, when it exists, goes in separate seeders.
