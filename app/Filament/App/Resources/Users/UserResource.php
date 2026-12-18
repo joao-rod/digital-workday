@@ -36,6 +36,8 @@ class UserResource extends Resource
 
     protected static ?string $pluralModelLabel = 'usuários';
 
+    protected static ?int $navigationSort = 1;
+
     /**
      * @return Builder<User>
      */

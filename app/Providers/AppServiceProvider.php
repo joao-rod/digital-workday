@@ -2,15 +2,18 @@
 
 namespace App\Providers;
 
+use App\Models\User;
 use App\Support\Tenancy\CurrentOrganization;
 use App\Support\Tenancy\OrganizationDateTime;
 use Carbon\CarbonImmutable;
+use Filament\Facades\Filament;
 use Filament\Schemas\Schema;
 use Filament\Support\Facades\FilamentTimezone;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -33,6 +36,18 @@ class AppServiceProvider extends ServiceProvider
         $this->configureDates();
         $this->configureDatabase();
         $this->configureOrganizationFormatting();
+        $this->configureAuthorization();
+    }
+
+    /**
+     * Platform admins bypass every check, but only in the admin panel: in the
+     * app panel they need an explicit membership and role like anyone else.
+     */
+    private function configureAuthorization(): void
+    {
+        Gate::before(fn (mixed $user): ?bool => $user instanceof User
+            && $user->is_platform_admin
+            && Filament::getCurrentPanel()?->getId() === 'admin' ? true : null);
     }
 
     private function configureModels(): void

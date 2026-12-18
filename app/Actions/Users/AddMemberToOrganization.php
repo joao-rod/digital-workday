@@ -10,15 +10,20 @@ use Illuminate\Validation\ValidationException;
 
 class AddMemberToOrganization
 {
-    public function __construct(private readonly SendInvitation $sendInvitation) {}
+    public function __construct(
+        private readonly SendInvitation $sendInvitation,
+        private readonly AssignMemberRoles $assignMemberRoles,
+    ) {}
 
     /**
      * Links an existing account by email, or creates one and sends an
-     * invitation to set the password.
+     * invitation to set the password. Without `$roleIds` the member gets the
+     * default role (see AssignMemberRoles::defaultRole()).
      *
+     * @param  list<int>|null  $roleIds
      * @return array{user: User, created: bool}
      */
-    public function handle(Organization $organization, string $name, string $email): array
+    public function handle(Organization $organization, string $name, string $email, ?array $roleIds = null): array
     {
         $email = Str::lower(trim($email));
         $user = User::query()->where('email', $email)->first();
@@ -31,7 +36,7 @@ class AddMemberToOrganization
 
         $created = $user === null;
 
-        $user = DB::transaction(function () use ($user, $organization, $name, $email): User {
+        $user = DB::transaction(function () use ($user, $organization, $name, $email, $roleIds): User {
             $user ??= User::query()->create([
                 'name' => $name,
                 'email' => $email,
@@ -39,6 +44,8 @@ class AddMemberToOrganization
             ]);
 
             $organization->users()->attach($user, ['is_active' => true]);
+
+            $this->assignMemberRoles->handle($organization, $user, $roleIds);
 
             return $user;
         });

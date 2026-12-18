@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use App\Actions\Authorization\ProvisionOrganizationRoles;
 use App\Enums\DateFormat;
+use App\Enums\DefaultRole;
 use App\Enums\OrganizationStatus;
 use App\Enums\TimeFormat;
 use Database\Factories\OrganizationFactory;
@@ -12,6 +14,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Organizations are never deleted: deactivating one means changing its status.
@@ -57,6 +60,11 @@ class Organization extends Model implements HasName
         'time_format' => 'H:i',
     ];
 
+    protected static function booted(): void
+    {
+        static::created(fn (self $organization) => app(ProvisionOrganizationRoles::class)->handle($organization));
+    }
+
     /**
      * @return array<string, string>
      */
@@ -93,6 +101,19 @@ class Organization extends Model implements HasName
     public function scopeActive(Builder $query): void
     {
         $query->where('status', OrganizationStatus::Active);
+    }
+
+    /**
+     * @return HasMany<Role, $this>
+     */
+    public function roles(): HasMany
+    {
+        return $this->hasMany(Role::class);
+    }
+
+    public function defaultRole(DefaultRole $role): Role
+    {
+        return $this->roles()->where('key', $role)->firstOrFail();
     }
 
     public function isActive(): bool

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Admin\Resources\Users\RelationManagers;
 
+use App\Actions\Users\AssignMemberRoles;
 use App\Models\Organization;
 use App\Models\User;
 use Filament\Actions\Action;
@@ -61,6 +62,12 @@ class OrganizationsRelationManager extends RelationManager
             ->headerActions([
                 AttachAction::make()
                     ->label('Vincular organização')
+                    ->after(function (array $data): void {
+                        /** @var User $user */
+                        $user = $this->getOwnerRecord();
+
+                        app(AssignMemberRoles::class)->handle(Organization::query()->findOrFail($data['recordId']), $user);
+                    })
                     ->recordSelectSearchColumns(['name', 'slug'])
                     ->schema(fn (AttachAction $action): array => [
                         $action->getRecordSelect(),

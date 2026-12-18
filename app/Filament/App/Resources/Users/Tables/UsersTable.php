@@ -35,6 +35,12 @@ class UsersTable
                             ->size(TextSize::Small)
                             ->searchable(),
                     ])->space(1),
+                    TextColumn::make('roles.name')
+                        ->label('Papéis')
+                        ->badge()
+                        ->color('primary')
+                        ->placeholder('Sem papel')
+                        ->visibleFrom('md'),
                     TextColumn::make('last_login_at')
                         ->label('Último acesso')
                         ->since()

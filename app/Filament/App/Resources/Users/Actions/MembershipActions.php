@@ -3,6 +3,8 @@
 namespace App\Filament\App\Resources\Users\Actions;
 
 use App\Actions\Users\SendInvitation;
+use App\Enums\Permission;
+use App\Filament\Actions\AssignRolesAction;
 use App\Models\Organization;
 use App\Models\User;
 use Filament\Actions\Action;
@@ -23,12 +25,14 @@ class MembershipActions
     public static function make(): array
     {
         return [
+            AssignRolesAction::make(self::organization(...)),
             self::setMembership('block', 'Bloquear', false, Heroicon::OutlinedNoSymbol, 'danger',
                 'O usuário perde o acesso a esta organização. A conta continua valendo nas outras.'),
             self::setMembership('unblock', 'Desbloquear', true, Heroicon::OutlinedCheckCircle, 'success',
                 'O usuário volta a acessar esta organização.'),
             Action::make('resendInvitation')
                 ->label('Reenviar convite')
+                ->authorize(fn (): bool => self::can(Permission::UsersInvite))
                 ->icon(Heroicon::OutlinedEnvelope)
                 ->color('gray')
                 ->visible(fn (User $record): bool => $record->last_login_at === null
@@ -44,6 +48,7 @@ class MembershipActions
                 }),
             Action::make('detach')
                 ->label('Desvincular')
+                ->authorize(fn (): bool => self::can(Permission::UsersManageAccess))
                 ->icon(Heroicon::OutlinedUserMinus)
                 ->color('danger')
                 ->hidden(fn (User $record): bool => self::isSelf($record))
@@ -62,6 +67,7 @@ class MembershipActions
     {
         return Action::make($name)
             ->label($label)
+            ->authorize(fn (): bool => self::can(Permission::UsersManageAccess))
             ->icon($icon)
             ->color($color)
             ->visible(fn (User $record): bool => (bool) $record->getAttribute('membership_is_active') !== $active && ! self::isSelf($record))
@@ -79,6 +85,11 @@ class MembershipActions
     {
         /** @var Organization */
         return Filament::getTenant();
+    }
+
+    private static function can(Permission $permission): bool
+    {
+        return Auth::user()?->can($permission->value) ?? false;
     }
 
     private static function isSelf(User $record): bool
