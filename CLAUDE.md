@@ -20,7 +20,7 @@ Tasks in phases 3 and 4 are drafts: detail them before starting.
 
 ## Project status
 
-Laravel 13 application (PHP 8.4, Vite 8, Tailwind CSS 4) scaffolded on top of the Docker environment. No domain code yet: follow the plan in `.claude/tasks/` (tasks 01–04 done; task 05 in progress).
+Laravel 13 application (PHP 8.4, Vite 8, Tailwind CSS 4) scaffolded on top of the Docker environment. No domain code yet: follow the plan in `.claude/tasks/` (tasks 01–05 done; task 06 in progress).
 
 The skeleton's own `CLAUDE.md`/`AGENTS.md` (Laravel Boost bootstrap instructions) were intentionally not kept. Laravel Boost is not installed.
 
@@ -107,6 +107,15 @@ Notes:
   - Every resource scoped to the organization needs a test showing that another organization's record ID in the URL returns 404.
 - **Filament tenancy caveat**: resources of the `app` panel are tenant-scoped by Filament through a global scope added to the model itself. That is fine for models owned by an organization (`BelongsToOrganization`). For global models (e.g. `User`, linked through `organization_user`), set `$isScopedToTenant = false` and scope `getEloquentQuery()` explicitly; otherwise every query on that model is filtered during app panel requests. In Livewire tests of tenant resources, call `Filament::bootCurrentPanel()` after `setTenant()`, as a real request would.
 - **Users** (`app/Actions/Users`): the global account status (`UserStatus`) changes only through `ChangeUserStatus`, which also ends sessions. In the `app` panel, blocking acts on the membership (`organization_user.is_active`), not on the account. Invitations start from the shared `App\Filament\Actions\InviteUserAction` (used in both panels) and use the `invitations` password broker (72 h) and the `AcceptInvitation` page at `/app/invitation`.
+- **Authorization** (`spatie/laravel-permission` with teams on `organization_id`):
+  - The permission catalog is the `App\Enums\Permission` enum (`<resource>.<action>`). Default roles and their permissions live in `App\Enums\DefaultRole`; the admin role is locked to every permission.
+  - After adding a case, run `php artisan permissions:sync`, which creates the permission and grants it to the default roles of every organization.
+  - `ProvisionOrganizationRoles` runs when an organization is created.
+  - New members get roles through `AssignMemberRoles`: without an explicit choice, the first member of an organization with no active administrator becomes administrator, and everyone else becomes employee.
+  - Check access with `$user->can(Permission::X->value)` or policies (`app/Policies`), never with role names.
+  - `CurrentOrganization` sets the spatie team, so wrap jobs and commands in `run()` before checking permissions.
+  - Platform admins bypass checks only in the admin panel (`Gate::before` in `AppServiceProvider`).
+  - In tests, `actingInOrganization($user, $org)` (`tests/Pest.php`) reproduces an app panel tenant request, and `Organization::factory()->withMembers($user, role: DefaultRole::Admin)` links a member with a role.
 - **Branding**: the default palette lives in `App\Support\Branding\Palette` and is applied to both panels by `ConfiguresPanelDefaults`: brand blue (the logo shades), slate gray and semantic colors. Use Filament's responsive APIs (responsive `columns()`/`columnSpan()` arrays, table `Split`/`Stack`) rather than custom CSS.
 - **Global behavior** (`AppServiceProvider`): `Model::shouldBeStrict()` outside production (lazy loading, missing attributes and silently discarded mass assignment throw), `Date::use(CarbonImmutable::class)` so `now()`/`Date` return immutable dates, and destructive DB commands are prohibited in production.
 - **Tests** (Pest 4, `tests/Pest.php`):
