@@ -41,7 +41,7 @@ class Organization extends Model implements HasName
      */
     public const array RESERVED_SLUGS = [
         'login', 'logout', 'register', 'profile', 'password-reset',
-        'email-verification', 'new', 'tenant', 'livewire', 'admin', 'api',
+        'email-verification', 'invitation', 'new', 'tenant', 'livewire', 'admin', 'api',
     ];
 
     /**

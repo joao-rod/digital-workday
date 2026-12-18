@@ -7,9 +7,11 @@ use App\Filament\Admin\Resources\Organizations\Pages\ListOrganizations;
 use App\Filament\Admin\Resources\Organizations\RelationManagers\UsersRelationManager;
 use App\Models\Organization;
 use App\Models\User;
+use App\Notifications\UserInvitation;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
+use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -84,6 +86,19 @@ it('vincula um usuário à organização', function () {
         ->assertHasNoFormErrors();
 
     expect($org->activeUsers()->pluck('users.id')->all())->toBe([$user->id]);
+});
+
+it('convida um usuário novo pela organização no admin', function () {
+    Notification::fake();
+    $org = Organization::factory()->create();
+
+    Livewire::test(UsersRelationManager::class, ['ownerRecord' => $org, 'pageClass' => EditOrganization::class])
+        ->callAction(TestAction::make('invite')->table(), ['name' => 'Carlos', 'email' => 'carlos@exemplo.com'])
+        ->assertHasNoFormErrors();
+
+    $carlos = User::query()->where('email', 'carlos@exemplo.com')->sole();
+    expect($org->activeUsers()->whereKey($carlos->id)->exists())->toBeTrue();
+    Notification::assertSentTo($carlos, UserInvitation::class);
 });
 
 it('bloqueia o recurso para quem não é super administrador', function () {

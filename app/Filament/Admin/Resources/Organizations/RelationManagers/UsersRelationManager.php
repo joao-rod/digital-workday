@@ -2,6 +2,7 @@
 
 namespace App\Filament\Admin\Resources\Organizations\RelationManagers;
 
+use App\Filament\Actions\InviteUserAction;
 use App\Models\Organization;
 use App\Models\User;
 use Filament\Actions\Action;
@@ -21,7 +22,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 
 /**
- * Links existing users only; creating and inviting users comes with task 05.
+ * "Vincular" links an existing account; "Convidar" also creates one by email.
  */
 class UsersRelationManager extends RelationManager
 {
@@ -58,6 +59,10 @@ class UsersRelationManager extends RelationManager
                 ])->from('md'),
             ])
             ->headerActions([
+                InviteUserAction::make(function (): Organization {
+                    /** @var Organization */
+                    return $this->getOwnerRecord();
+                }),
                 AttachAction::make()
                     ->label('Vincular usuário')
                     ->recordSelectSearchColumns(['name', 'email'])

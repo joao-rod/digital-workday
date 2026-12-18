@@ -20,7 +20,7 @@ Tasks in phases 3 and 4 are drafts: detail them before starting.
 
 ## Project status
 
-Laravel 13 application (PHP 8.4, Vite 8, Tailwind CSS 4) scaffolded on top of the Docker environment. No domain code yet: follow the plan in `.claude/tasks/` (tasks 01–03 done; task 04 in progress).
+Laravel 13 application (PHP 8.4, Vite 8, Tailwind CSS 4) scaffolded on top of the Docker environment. No domain code yet: follow the plan in `.claude/tasks/` (tasks 01–04 done; task 05 in progress).
 
 The skeleton's own `CLAUDE.md`/`AGENTS.md` (Laravel Boost bootstrap instructions) were intentionally not kept. Laravel Boost is not installed.
 
@@ -76,6 +76,8 @@ docker compose exec php php artisan platform:create-admin   # create/promote a p
 docker compose exec php php artisan migrate --seed            # migrations + default super admin (PlatformAdminSeeder)
 ```
 
+Do not run `php artisan optimize` / `config:cache` in development: cached config and routes go stale. Tests are protected anyway: `phpunit.xml` points the cache paths at files that never exist, and `tests/TestCase.php` aborts unless the database is in-memory SQLite.
+
 Do not use `composer dev` / `php artisan dev` / `composer setup`: they assume a local PHP server and `setup` runs `migrate --force` (see "Comandos restritos").
 
 Notes:
@@ -103,6 +105,8 @@ Notes:
   - In the `app` panel, Filament's tenant (`/app/{slug}`) is copied into `CurrentOrganization` by persistent tenant middleware. `EnsureOrganizationIsActive` blocks suspended and inactive organizations.
   - Display dates through `OrganizationDateTime`, or through Filament's defaults, which already use the organization's timezone and formats.
   - Every resource scoped to the organization needs a test showing that another organization's record ID in the URL returns 404.
+- **Filament tenancy caveat**: resources of the `app` panel are tenant-scoped by Filament through a global scope added to the model itself. That is fine for models owned by an organization (`BelongsToOrganization`). For global models (e.g. `User`, linked through `organization_user`), set `$isScopedToTenant = false` and scope `getEloquentQuery()` explicitly; otherwise every query on that model is filtered during app panel requests. In Livewire tests of tenant resources, call `Filament::bootCurrentPanel()` after `setTenant()`, as a real request would.
+- **Users** (`app/Actions/Users`): the global account status (`UserStatus`) changes only through `ChangeUserStatus`, which also ends sessions. In the `app` panel, blocking acts on the membership (`organization_user.is_active`), not on the account. Invitations start from the shared `App\Filament\Actions\InviteUserAction` (used in both panels) and use the `invitations` password broker (72 h) and the `AcceptInvitation` page at `/app/invitation`.
 - **Branding**: the default palette lives in `App\Support\Branding\Palette` and is applied to both panels by `ConfiguresPanelDefaults`: brand blue (the logo shades), slate gray and semantic colors. Use Filament's responsive APIs (responsive `columns()`/`columnSpan()` arrays, table `Split`/`Stack`) rather than custom CSS.
 - **Global behavior** (`AppServiceProvider`): `Model::shouldBeStrict()` outside production (lazy loading, missing attributes and silently discarded mass assignment throw), `Date::use(CarbonImmutable::class)` so `now()`/`Date` return immutable dates, and destructive DB commands are prohibited in production.
 - **Tests** (Pest 4, `tests/Pest.php`):

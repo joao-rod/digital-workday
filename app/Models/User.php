@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\UserStatus;
 use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Models\Contracts\HasDefaultTenant;
@@ -17,7 +18,10 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Collection;
 
 /**
- * `is_platform_admin` is deliberately not fillable: set it only with forceFill.
+ * `is_platform_admin` and `status` are deliberately not fillable: change them
+ * only with forceFill (see App\Actions\Users\ChangeUserStatus).
+ *
+ * @property UserStatus $status
  */
 #[Fillable(['name', 'email', 'password'])]
 #[Hidden(['password', 'remember_token'])]
@@ -25,6 +29,16 @@ class User extends Authenticatable implements FilamentUser, HasDefaultTenant, Ha
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
+
+    /**
+     * Mirrors the migration defaults: strict mode throws on missing attributes.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'is_platform_admin' => false,
+        'status' => 'active',
+    ];
 
     /**
      * @return array<string, string>
@@ -35,6 +49,8 @@ class User extends Authenticatable implements FilamentUser, HasDefaultTenant, Ha
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_platform_admin' => 'boolean',
+            'status' => UserStatus::class,
+            'last_login_at' => 'datetime',
         ];
     }
 
@@ -58,8 +74,17 @@ class User extends Authenticatable implements FilamentUser, HasDefaultTenant, Ha
         return $this->organizations()->wherePivot('is_active', true);
     }
 
+    public function isActive(): bool
+    {
+        return $this->status === UserStatus::Active;
+    }
+
     public function canAccessPanel(Panel $panel): bool
     {
+        if (! $this->isActive()) {
+            return false;
+        }
+
         return match ($panel->getId()) {
             'admin' => $this->is_platform_admin,
             // Suspended organizations pass here so the user sees the explanation page.
