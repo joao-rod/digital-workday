@@ -5,7 +5,6 @@ namespace App\Providers\Filament;
 use App\Filament\Concerns\ConfiguresPanelDefaults;
 use Filament\Panel;
 use Filament\PanelProvider;
-use Filament\Support\Colors\Color;
 
 class AppPanelProvider extends PanelProvider
 {
@@ -17,9 +16,6 @@ class AppPanelProvider extends PanelProvider
             ->default()
             ->id('app')
             ->path('app')
-            ->colors([
-                'primary' => Color::Blue,
-            ])
             ->viteTheme('resources/css/filament/app/theme.css')
             ->discoverResources(in: app_path('Filament/App/Resources'), for: 'App\Filament\App\Resources')
             ->discoverPages(in: app_path('Filament/App/Pages'), for: 'App\Filament\App\Pages')

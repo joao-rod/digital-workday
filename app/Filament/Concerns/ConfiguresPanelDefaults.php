@@ -2,6 +2,7 @@
 
 namespace App\Filament\Concerns;
 
+use App\Support\Branding\Palette;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -24,6 +25,7 @@ trait ConfiguresPanelDefaults
             ->login()
             ->passwordReset()
             ->profile(isSimple: false)
+            ->colors(Palette::colors())
             ->brandName(fn (): string => (string) config('platform.name'))
             ->brandLogo(fn (): ?string => $this->platformAsset('platform.logo'))
             ->darkModeBrandLogo(fn (): ?string => $this->platformAsset('platform.logo_dark') ?? $this->platformAsset('platform.logo'))
