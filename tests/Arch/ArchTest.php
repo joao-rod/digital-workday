@@ -7,7 +7,9 @@ arch('código sem funções inseguras')
     ->preset()->security();
 
 arch('convenções do Laravel')
-    ->preset()->laravel();
+    ->preset()->laravel()
+    // PanelProviders do Filament seguem a convenção do Filament, não o sufixo ServiceProvider.
+    ->ignoring('App\\Providers\\Filament');
 
 arch('motor de cálculo é PHP puro (sem Eloquent nem facades)')
     ->expect('App\Domain\Calculation')

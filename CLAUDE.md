@@ -8,7 +8,7 @@ O plano do projeto fica em `.claude/tasks/`. Comece pelo `00-plano-geral.md` (de
 
 ## Project status
 
-Laravel 13 application (PHP 8.4, Vite 8, Tailwind CSS 4) scaffolded on top of the Docker environment. No domain code yet: follow the plan in `.claude/tasks/` (tasks 01–02 done; next is 03).
+Laravel 13 application (PHP 8.4, Vite 8, Tailwind CSS 4) scaffolded on top of the Docker environment. No domain code yet: follow the plan in `.claude/tasks/` (tasks 01–02 done; task 03 in progress).
 
 The skeleton's own `CLAUDE.md`/`AGENTS.md` (Laravel Boost bootstrap instructions) were intentionally not kept. Laravel Boost is not installed.
 
@@ -60,6 +60,7 @@ docker compose exec php composer analyse           # Larastan (level 5, phpstan.
 docker compose exec php npm run dev                # Vite dev server with HMR (http://localhost:5173)
 docker compose exec php npm run build              # production assets
 docker compose restart queue                       # reload the worker after code changes
+docker compose exec php php artisan platform:create-admin   # create/promote a platform super admin
 ```
 
 Do not use `composer dev` / `php artisan dev` / `composer setup`: they assume a local PHP server and `setup` runs `migrate --force` (see "Comandos restritos").
@@ -79,7 +80,8 @@ Notes:
   - `app/Actions`: use cases, one class per operation (`RecordTimeEntry`, `ApplyAdjustment`…)
   - `app/Domain/Calculation`: pure-PHP calculation engine, with no Eloquent and no facades (enforced by an arch test)
   - `app/Support/Tenancy`: current-organization context (task 04)
-  - `app/Filament/{Admin,App}`: resources of each panel (task 03)
+  - `app/Filament/{Admin,App}`: resources, pages and widgets of each panel (auto-discovered)
+  - `app/Filament/Concerns/ConfiguresPanelDefaults.php`: settings shared by both panels (auth pages, platform branding from `config/platform.php`, middleware)
 - **Global behavior** (`AppServiceProvider`): `Model::shouldBeStrict()` outside production (lazy loading, missing attributes and silently discarded mass assignment throw), `Date::use(CarbonImmutable::class)` so `now()`/`Date` return immutable dates, and destructive DB commands are prohibited in production.
 - **Tests** (Pest 4, `tests/Pest.php`):
   - `tests/Feature`: boots the app with `RefreshDatabase` on in-memory SQLite (`phpunit.xml`). It never touches the development MySQL.
@@ -87,6 +89,11 @@ Notes:
   - `tests/Arch`: architecture rules (Pest presets `php`, `security`, `laravel` plus project rules). Add a rule here when introducing a boundary.
   
   Test descriptions are written in pt_BR.
+- **Filament 5** (Livewire 4), two panels registered in `bootstrap/providers.php`:
+  - `admin` (`/admin`, `AdminPanelProvider`): only users with `is_platform_admin`
+  - `app` (`/app`, `AppPanelProvider`, default panel): organizations (tenancy in task 04)
+
+  Access is decided in `User::canAccessPanel()`. Each panel has its own Tailwind theme (`resources/css/filament/{admin,app}/theme.css`, listed in the Vite `input`): run `npm run build` after changing Filament classes or views. `is_platform_admin` is intentionally not fillable; set it only with `forceFill`.
 - **CI**: `.github/workflows/ci.yml` runs Pint, Larastan and Pest on pushes to `main` and on pull requests.
 
 **Database:** MySQL 8.4 was chosen, even though `.claude/START.md` suggests PostgreSQL. The PHP image installs only `pdo_mysql` and `pdo_sqlite`. Keep business logic free of engine-specific features where practical (`.claude/START.md` §6.5).
