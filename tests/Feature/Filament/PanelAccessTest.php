@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Organization;
 use App\Models\User;
 use Filament\Auth\Notifications\ResetPassword;
 use Filament\Auth\Pages\PasswordReset\RequestPasswordReset;
@@ -8,6 +9,15 @@ use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
 
 dataset('painéis', ['admin', 'app']);
+
+// A user who can access both panels: platform admin with an active membership.
+function userForBothPanels(): User
+{
+    $user = User::factory()->platformAdmin()->create();
+    Organization::factory()->withMembers($user)->create();
+
+    return $user;
+}
 
 it('redireciona o visitante para o login do painel', function (string $panel) {
     $this->get("/{$panel}")->assertRedirect("/{$panel}/login");
@@ -24,7 +34,7 @@ it('exibe login e recuperação de senha em pt_BR', function (string $panel) {
 
 it('envia o e-mail de recuperação de senha', function (string $panel) {
     Notification::fake();
-    $user = User::factory()->platformAdmin()->create();
+    $user = userForBothPanels();
 
     Filament::setCurrentPanel(Filament::getPanel($panel));
 
@@ -49,9 +59,7 @@ it('não envia recuperação de senha do painel admin para usuário comum', func
 });
 
 it('exibe a página de perfil para o usuário autenticado', function (string $panel) {
-    $user = User::factory()->platformAdmin()->create();
-
-    $this->actingAs($user)
+    $this->actingAs(userForBothPanels())
         ->get("/{$panel}/profile")
         ->assertOk();
 })->with('painéis');
@@ -68,10 +76,10 @@ it('libera o painel admin para super administrador', function () {
         ->assertOk();
 });
 
-it('libera o painel app para usuário autenticado (provisório até a tarefa 05)', function () {
-    $this->actingAs(User::factory()->create())
+it('bloqueia o painel app para usuário sem organização, mesmo super administrador', function () {
+    $this->actingAs(User::factory()->platformAdmin()->create())
         ->get('/app')
-        ->assertOk();
+        ->assertForbidden();
 });
 
 it('usa o nome da plataforma definido em config', function () {

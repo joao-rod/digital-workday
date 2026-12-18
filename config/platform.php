@@ -22,6 +22,13 @@ return [
     'favicon' => env('PLATFORM_FAVICON', 'favicon.ico'),
 
     /*
+    | Display timezone when there is no current organization (e.g. admin
+    | panel). The database and the application stay in UTC.
+    */
+
+    'timezone' => env('PLATFORM_TIMEZONE', 'America/Sao_Paulo'),
+
+    /*
     |--------------------------------------------------------------------------
     | Default super admin
     |--------------------------------------------------------------------------

@@ -17,3 +17,7 @@ arch('motor de cálculo é PHP puro (sem Eloquent nem facades)')
         'Illuminate\Database',
         'Illuminate\Support\Facades',
     ]);
+
+arch('App\Support não depende do Filament')
+    ->expect('App\Support')
+    ->not->toUse('Filament');
