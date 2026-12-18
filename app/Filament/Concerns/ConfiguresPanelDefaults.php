@@ -30,6 +30,7 @@ trait ConfiguresPanelDefaults
             ->brandName(fn (): string => (string) config('platform.name'))
             ->brandLogo(fn (): ?string => $this->platformAsset('platform.logo'))
             ->darkModeBrandLogo(fn (): ?string => $this->platformAsset('platform.logo_dark') ?? $this->platformAsset('platform.logo'))
+            ->brandLogoHeight('2rem')
             ->favicon(fn (): ?string => $this->platformAsset('platform.favicon'))
             ->pages([
                 Dashboard::class,

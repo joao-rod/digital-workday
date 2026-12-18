@@ -9,15 +9,15 @@ return [
     |
     | Usada no painel admin e no painel app enquanto a organização não tiver
     | identidade visual própria (tarefa 17). Caminhos de imagem são relativos
-    | a public/ (ex.: images/logo.svg). Sem logotipo, o nome é exibido.
+    | a public/. Defina a variável vazia para exibir só o nome em texto.
     |
     */
 
     'name' => env('PLATFORM_NAME', env('APP_NAME', 'Digital Workday')),
 
-    'logo' => env('PLATFORM_LOGO'),
+    'logo' => env('PLATFORM_LOGO', 'images/logo.svg'),
 
-    'logo_dark' => env('PLATFORM_LOGO_DARK'),
+    'logo_dark' => env('PLATFORM_LOGO_DARK', 'images/logo-dark.svg'),
 
     'favicon' => env('PLATFORM_FAVICON', 'favicon.ico'),
 

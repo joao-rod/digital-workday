@@ -82,7 +82,7 @@ Notes:
   - `app/Domain/Calculation`: pure-PHP calculation engine, with no Eloquent and no facades (enforced by an arch test)
   - `app/Support/Tenancy`: current-organization context (task 04)
   - `app/Filament/{Admin,App}`: resources, pages and widgets of each panel (auto-discovered)
-  - `app/Filament/Concerns/ConfiguresPanelDefaults.php`: settings shared by both panels (auth pages, platform branding from `config/platform.php`, middleware)
+  - `app/Filament/Concerns/ConfiguresPanelDefaults.php`: settings shared by both panels (auth pages, platform branding from `config/platform.php`, middleware). Default brand assets: `public/images/logo{,-dark}.svg`, `logomark.svg`, `public/favicon.{ico,svg}`
 - **Global behavior** (`AppServiceProvider`): `Model::shouldBeStrict()` outside production (lazy loading, missing attributes and silently discarded mass assignment throw), `Date::use(CarbonImmutable::class)` so `now()`/`Date` return immutable dates, and destructive DB commands are prohibited in production.
 - **Tests** (Pest 4, `tests/Pest.php`):
   - `tests/Feature`: boots the app with `RefreshDatabase` on in-memory SQLite (`phpunit.xml`). It never touches the development MySQL.
