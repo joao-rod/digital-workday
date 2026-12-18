@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\UserStatus;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
@@ -31,7 +32,18 @@ class UserFactory extends Factory
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
             'is_platform_admin' => false,
+            'status' => UserStatus::Active,
         ];
+    }
+
+    public function blocked(): static
+    {
+        return $this->state(['status' => UserStatus::Blocked]);
+    }
+
+    public function inactive(): static
+    {
+        return $this->state(['status' => UserStatus::Inactive]);
     }
 
     public function platformAdmin(): static

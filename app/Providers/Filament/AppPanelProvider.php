@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\App\Pages\Auth\AcceptInvitation;
 use App\Filament\App\Pages\Tenancy\EditOrganizationSettings;
 use App\Filament\Concerns\ConfiguresPanelDefaults;
 use App\Http\Middleware\EnsureOrganizationIsActive;
@@ -9,6 +10,7 @@ use App\Http\Middleware\SetCurrentOrganization;
 use App\Models\Organization;
 use Filament\Panel;
 use Filament\PanelProvider;
+use Illuminate\Support\Facades\Route;
 
 /**
  * Tenant middleware is persistent so it also runs on Livewire requests.
@@ -26,6 +28,7 @@ class AppPanelProvider extends PanelProvider
             ->viteTheme('resources/css/filament/app/theme.css')
             ->tenant(Organization::class, slugAttribute: 'slug', ownershipRelationship: 'organization')
             ->tenantProfile(EditOrganizationSettings::class)
+            ->routes(fn () => Route::get('invitation', AcceptInvitation::class)->name('auth.invitation'))
             ->tenantMiddleware([
                 EnsureOrganizationIsActive::class,
                 SetCurrentOrganization::class,
