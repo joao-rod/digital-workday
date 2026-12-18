@@ -61,6 +61,7 @@ docker compose exec php npm run dev                # Vite dev server with HMR (h
 docker compose exec php npm run build              # production assets
 docker compose restart queue                       # reload the worker after code changes
 docker compose exec php php artisan platform:create-admin   # create/promote a platform super admin
+docker compose exec php php artisan migrate --seed            # migrations + default super admin (PlatformAdminSeeder)
 ```
 
 Do not use `composer dev` / `php artisan dev` / `composer setup`: they assume a local PHP server and `setup` runs `migrate --force` (see "Comandos restritos").
@@ -94,6 +95,7 @@ Notes:
   - `app` (`/app`, `AppPanelProvider`, default panel): organizations (tenancy in task 04)
 
   Access is decided in `User::canAccessPanel()`. Each panel has its own Tailwind theme (`resources/css/filament/{admin,app}/theme.css`, listed in the Vite `input`): run `npm run build` after changing Filament classes or views. `is_platform_admin` is intentionally not fillable; set it only with `forceFill`.
+- **Seeders**: `DatabaseSeeder` runs only production-safe seeders. Faker is a dev dependency, so seeders must not use factories. `PlatformAdminSeeder` creates the default super admin from `config/platform.php` (`PLATFORM_ADMIN_*` in `.env`). It is idempotent: an existing email is promoted and its password is left untouched. Without `PLATFORM_ADMIN_PASSWORD` it uses `password` outside production, and in production it generates a random one, printed once. Demo data, when it exists, goes in separate seeders.
 - **CI**: `.github/workflows/ci.yml` runs Pint, Larastan and Pest on pushes to `main` and on pull requests.
 
 **Database:** MySQL 8.4 was chosen, even though `.claude/START.md` suggests PostgreSQL. The PHP image installs only `pdo_mysql` and `pdo_sqlite`. Keep business logic free of engine-specific features where practical (`.claude/START.md` §6.5).

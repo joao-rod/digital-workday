@@ -21,4 +21,22 @@ return [
 
     'favicon' => env('PLATFORM_FAVICON', 'favicon.ico'),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Super administrador padrão
+    |--------------------------------------------------------------------------
+    |
+    | Criado pelo PlatformAdminSeeder (php artisan migrate --seed). Se o e-mail
+    | já existir, o usuário só é promovido e a senha não é alterada. Sem senha
+    | definida, usa "password" fora de produção; em produção gera uma senha
+    | aleatória e a exibe uma única vez no console.
+    |
+    */
+
+    'admin' => [
+        'name' => env('PLATFORM_ADMIN_NAME', 'Administrador'),
+        'email' => env('PLATFORM_ADMIN_EMAIL', 'admin@digitalworkday.local'),
+        'password' => env('PLATFORM_ADMIN_PASSWORD'),
+    ],
+
 ];
